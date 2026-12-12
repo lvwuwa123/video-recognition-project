@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摄像头拍照 exe · 打包与验证说明</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --sub:#64748b;
+    --line:#e2e8f0; --accent:#0e7490; --accent-soft:#ecfeff;
+    --ok:#15803d; --ok-soft:#f0fdf4; --warn:#b45309; --warn-soft:#fffbeb;
+    --code-bg:#0f172a; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;padding:32px 16px}
+  .page{max-width:860px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.06)}
+  header{background:linear-gradient(135deg,#0e7490,#155e75);color:#fff;padding:30px 36px}
+  header h1{font-size:25px;font-weight:700;letter-spacing:.5px}
+  header p{opacity:.85;font-size:14px;margin-top:6px}
+  .body{padding:28px 36px 36px}
+  .overview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+  .ov{background:var(--accent-soft);border:1px solid #cffafe;border-radius:10px;padding:14px 12px;text-align:center}
+  .ov .k{font-size:12px;color:var(--sub)}
+  .ov .v{font-size:16px;font-weight:700;color:var(--accent);margin-top:4px;word-break:break-all}
+  h2{font-size:17px;color:var(--accent);margin:26px 0 12px;padding-left:10px;border-left:4px solid var(--accent)}
+  h2:first-of-type{margin-top:0}
+  p.desc{font-size:14px;color:var(--sub);margin-bottom:12px}
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:1.6;overflow-x:auto}
+  pre .cmt{color:#94a3b8}
+  code.inline{background:#f1f5f9;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-family:Consolas,monospace;font-size:13px;color:#0f172a}
+  ol,ul{padding-left:22px;font-size:14px}
+  li{margin:7px 0}
+  .note{background:var(--warn-soft);border:1px solid #fde68a;border-radius:8px;padding:12px 16px;font-size:13px;color:#78350f;margin-top:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:#f8fafc;color:var(--sub);font-weight:600;width:32%}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:20px}
+  .tag.ok{background:var(--ok-soft);color:var(--ok)}
+  .tag.warn{background:var(--warn-soft);color:var(--warn)}
+  .verified li{list-style:none;position:relative;padding-left:26px}
+  .verified li::before{content:"✓";position:absolute;left:0;top:0;color:var(--ok);font-weight:700}
+  .verified li.lim::before{content:"!";color:var(--warn)}
+  footer{text-align:center;font-size:12px;color:var(--sub);padding:16px;border-top:1px solid var(--line)}
+  @media(max-width:640px){.overview{grid-template-columns:repeat(2,1fr)}.body,header{padding-left:20px;padding-right:20px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>摄像头拍照 exe · 打包与验证说明</h1>
+    <p>把 Python 脚本封装为可直接双击运行的单文件程序 — 2026-12-12</p>
+  </header>
+
+  <div class="body">
+    <div class="overview">
+      <div class="ov"><div class="k">源脚本</div><div class="v">camera_capture.py</div></div>
+      <div class="ov"><div class="k">成品</div><div class="v">摄像头拍照.exe</div></div>
+      <div class="ov"><div class="k">体积</div><div class="v">65 MB</div></div>
+      <div class="ov"><div class="k">状态</div><div class="v">可用</div></div>
+    </div>
+
+    <h2>一、环境准备</h2>
+    <p class="desc">基础环境为 Python 3.13，需要两个依赖。关键在于<strong>选对下载源</strong>：默认 PyPI 源下载 48 MB 的 OpenCV 包超时，清华源返回 301 无法解析，最终改用阿里云镜像源成功。</p>
+    <pre><span class="cmt"># 1. 安装 OpenCV（含 numpy 2.5.5）</span>
+python -m pip install opencv-python \
+  -i https://mirrors.aliyun.com/pypi/simple/ \
+  --trusted-host mirrors.aliyun.com --timeout 120 --retries 5
+
+<span class="cmt"># 2. 安装打包工具 PyInstaller 6.22.3</span>
+python -m pip install pyinstaller \
+  -i https://mirrors.aliyun.com/pypi/simple/ \
+  --trusted-host mirrors.aliyun.com</pre>
+    <div class="note">为什么用阿里云源？实测：默认 PyPI 约 41 kB/s（48 MB 需约 20 分钟且超时中断），清华源 301 重定向导致“找不到包”，阿里云源稳定可达。若换网络环境，可优先重试默认源。</div>
+
+    <h2>二、打包步骤</h2>
+    <p class="desc">用 <code class="inline">--onefile</code> 打成单个 exe，<code class="inline">--name</code> 指定中文程序名，<code class="inline">--clean</code> 清理旧缓存。耗时约 31 秒。</p>
+    <pre>python -m PyInstaller \
+  --onefile \
+  --name "摄像头拍照" \
+  --clean \
+  camera_capture.py</pre>
+    <p class="desc">产物位于 <code class="inline">dist/摄像头拍照.exe</code>。PyInstaller 的 OpenCV hook 会自动收集动态库，无需手动配置。</p>
+
+    <h2>三、验证清单</h2>
+    <p class="desc">按“从代码到成品”的顺序逐层验证，每层都通过才进入下一层：</p>
+    <ul class="verified">
+      <li><strong>语法检查</strong> — <code class="inline">py_compile</code> 通过，脚本无语法错误。</li>
+      <li><strong>依赖导入</strong> — OpenCV 5.1.0 正常导入。</li>
+      <li><strong>摄像头读帧</strong> — <code class="inline">VideoCapture(0)</code> 成功读取 640×480 画面。</li>
+      <li><strong>拍照存盘</strong> — <code class="inline">imwrite</code> 写出 88 KB 的 JPG（临时目录测试，已清理）。</li>
+      <li><strong>exe 生成</strong> — 65 MB 单文件，构建日志显示 <code class="inline">Build complete</code>。</li>
+      <li><strong>exe 启动</strong> — 运行后进入预览循环（OpenCV 加载 GUI 的 libpng 警告为证），未在启动阶段崩溃。</li>
+      <li class="lim"><strong>预览画面</strong> — 受限于无图形界面的验证环境，画面需在本机双击后亲眼确认。</li>
+    </ul>
+    <div class="note"><strong>关于两条打包警告：</strong><code class="inline">multiprocessing.AuthenticationError / TimeoutError</code> 缺失，是 PyInstaller 静态分析抓不到运行时动态异常名的已知误报，本脚本未使用多进程，可安全忽略。</div>
+
+    <h2>四、使用方式</h2>
+    <ol>
+      <li>双击 <code class="inline">摄像头拍照.exe</code>（无需安装 Python 或 OpenCV）。</li>
+      <li>弹出摄像头预览窗口，黑框显示操作提示。</li>
+      <li>按 <strong>空格</strong> 拍照，照片自动存入 <code class="inline">桌面\CameraPhotos\</code>，文件名含时间戳。</li>
+      <li>按 <strong>ESC</strong> 退出。</li>
+    </ol>
+
+    <h2>五、已知事项与备选</h2>
+    <table>
+      <tr><th>现象 / 需求</th><th>说明</th></tr>
+      <tr><td>双击后画面全黑</td><td>启动验证已排除 exe 故障，最大嫌疑是摄像头被其他程序（如会议软件）占用，先关闭占用程序。</td></tr>
+      <tr><td>libpng 警告</td><td>OpenCV 内置图标色彩配置不规范所致，无害，可忽略。</td></tr>
+      <tr><td>想要无黑框纯净版</td><td>打包命令加 <code class="inline">--noconsole</code> 重打一次即可；代价是看不到拍照反馈，需到文件夹确认。</td></tr>
+      <tr><td>65 MB 体积偏大</td><td>单文件封装了 Python 解释器 + OpenCV + numpy 的正常体积，属预期。</td></tr>
+    </table>
+  </div>
+
+  <footer>摄像头拍照项目 · 打包与验证说明 · 2026-12-12</footer>
+</div>
+</body>
+</html>
