@@ -2,7 +2,7 @@
 
 摄像头采集与拍照工具 + ONNX 目标检测管线。
 
-当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是完整的 ONNX 目标检测管线（视频流读取、预处理、推理、NMS 后处理、结果绘制）。**推理代码已实现，需自行提供 ONNX 权重文件**（默认 `models/yolov8n.onnx`）；权重缺失时优雅降级为无识别管线。
+当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是完整的 ONNX 目标检测管线（视频流读取、预处理、推理、NMS 后处理、结果绘制）。**推理代码已实现并用真实 YOLOv8n 权重端到端验证通过**；权重文件因体积较大需自行下载放置（默认 `models/yolov8n.onnx`），缺失时优雅降级为无识别管线。
 
 ## 功能
 
@@ -12,7 +12,7 @@
 - 照片统一保存到桌面 `CameraPhotos` 文件夹
 - 提供 PyInstaller 打包配置，可生成单文件 exe，双击即用
 
-**ONNX 目标检测（`video_recognition.py`，代码已实现，需权重）**
+**ONNX 目标检测（`video_recognition.py`，真实权重验证通过）**
 - 视频源读取：支持摄像头索引或视频文件
 - 完整推理链：letterbox 预处理 → BGR/RGB 转换与归一化 → ONNX 推理 → 置信度过滤 + NMS → 坐标还原
 - 支持 YOLOv8 输出格式 `[1,84,8400]` 与 `[1,8400,84]`，内置 COCO 80 类标签
@@ -74,8 +74,9 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 ```
 .
 ├── camera_capture.py      # 摄像头预览 + 拍照主程序（已完成）
-├── video_recognition.py   # ONNX 目标检测（代码完成，需权重）
-├── models/                # 放置 ONNX 权重（如 yolov8n.onnx，需自备）
+├── video_recognition.py   # ONNX 目标检测（真实权重验证通过）
+├── test_detection.py      # 单图检测验证工具（输出检测结果 + 带框图）
+├── models/                # 权重目录，下载方式见 models/README.md
 ├── 打包说明.html          # 打包与验证的一页说明（可浏览器打开）
 ├── docs/
 │   └── 设计说明.md        # 架构、技术选型、验证与已知事项
@@ -103,7 +104,7 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 
 - [x] 摄像头采集与拍照
 - [x] 视频流读取与逐帧处理管线
-- [x] ONNX 目标检测推理（预处理 / NMS / 坐标还原，已用合成模型端到端验证）
+- [x] ONNX 目标检测推理（预处理 / NMS / 坐标还原）
+- [x] 真实权重端到端验证（YOLOv8n 识别 bus 与 person，检测框已可视化确认）
 - [x] 识别结果绘制
-- [ ] **提供 YOLOv8 ONNX 权重文件**（`models/yolov8n.onnx`，需自备）
 - [ ] 识别结果持久化与导出

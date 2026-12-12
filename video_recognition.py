@@ -163,13 +163,17 @@ class YOLODetector:
         self.session = ort.InferenceSession(
             model_path, providers=["CPUExecutionProvider"]
         )
+        input_shape = self.session.get_inputs()[0].shape
+        # 从模型读取输入尺寸 (N,C,H,W)，动态适配 320/640 等导出尺寸
+        self.img_size = int(input_shape[2]) if isinstance(input_shape[2], int) else IMG_SIZE
         self.input_name = self.session.get_inputs()[0].name
         self.conf_thres = conf_thres
         self.iou_thres = iou_thres
+        print(f"模型输入尺寸: {self.img_size}x{self.img_size}")
 
     def detect(self, frame: np.ndarray) -> list[Detection]:
         """对单帧执行完整推理：letterbox → 归一化 → 推理 → 后处理。"""
-        blob, scale, pad = letterbox(frame)
+        blob, scale, pad = letterbox(frame, self.img_size)
         # BGR -> RGB, HWC -> NCHW, 归一化到 0~1
         inp = (
             cv2.cvtColor(blob, cv2.COLOR_BGR2RGB)
