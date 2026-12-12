@@ -2,7 +2,7 @@
 
 摄像头采集与拍照工具 + ONNX 目标检测管线。
 
-当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是完整的 ONNX 目标检测管线（视频流读取、预处理、推理、NMS 后处理、结果绘制）。**推理代码已实现并用真实 YOLOv8n 权重端到端验证通过**；权重文件因体积较大需自行下载放置（默认 `models/yolov8n.onnx`），缺失时优雅降级为无识别管线。
+当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是完整的 ONNX 目标检测管线（视频流读取、预处理、推理、NMS 后处理、结果绘制）。**推理代码已实现并用真实 YOLOv8n 权重端到端验证通过**；并提供**自包含单文件 exe（`视频识别.exe`，内置权重与运行时，双击即用）**。源码运行时权重缺失会优雅降级为无识别管线。
 
 ## 功能
 
@@ -18,12 +18,19 @@
 - 支持 YOLOv8 输出格式 `[1,84,8400]` 与 `[1,8400,84]`，内置 COCO 80 类标签
 - 权重缺失时优雅降级：提示后继续运行无识别管线，不崩溃
 - 可调参数：`--model` / `--conf` / `--iou`
+- **自包含 exe**：内置权重与 onnxruntime，无需 Python 环境，双击实时识别并画框
 
 ## 快速开始
 
-### 方式一：直接运行 exe
+### 方式一：直接运行 exe（推荐）
 
-下载 `dist/摄像头拍照.exe`（如有提供），双击运行，按空格拍照、ESC 退出。
+双击 `dist/视频识别.exe`，弹出预览窗口后，画面中的人/物会被实时画框，按 **ESC** 退出。
+
+- **约 102MB 单文件**，内置 YOLOv8n 权重与 onnxruntime，**无需安装 Python 或任何依赖**，也不依赖外部 `models/` 目录。
+- 首次启动需解压内置资源，约等待数秒；CPU 实时推理（本机实测约 95 FPS）。
+- 若想识别视频文件，可用命令行：`视频识别.exe --source path/to/video.mp4`。
+
+> 另附 `dist/摄像头拍照.exe`（约 65MB）：仅拍照，不识别，按空格抓拍、ESC 退出。
 
 ### 方式二：源码运行
 
@@ -58,9 +65,16 @@ python video_recognition.py --source path/to/video.mp4 --model path/to/model.onn
 ```bash
 python -m pip install pyinstaller -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com
 
+# 视频识别 exe（内置权重 + onnxruntime，约 102MB，双击即用）
+python -m PyInstaller --onefile --name "视频识别" --clean \
+  --add-data "models/yolov8n.onnx;models" --collect-all onnxruntime video_recognition.py
+# 产物在 dist/视频识别.exe
+
+# 摄像头拍照 exe（仅采集，约 65MB）
 python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.py
-# 产物在 dist/摄像头拍照.exe
 ```
+
+> `--add-data` 把权重塞进包，`--collect-all onnxruntime` 全量收集推理动态库；两者缺一 exe 就无法独立运行。代码中的 `resource_path()` 负责在打包后从临时解压目录定位权重。
 
 ## 操作说明
 
@@ -74,9 +88,12 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 ```
 .
 ├── camera_capture.py      # 摄像头预览 + 拍照主程序（已完成）
-├── video_recognition.py   # ONNX 目标检测（真实权重验证通过）
+├── video_recognition.py   # ONNX 目标检测（真实权重验证通过；含 resource_path 兼容打包）
 ├── test_detection.py      # 单图检测验证工具（输出检测结果 + 带框图）
-├── models/                # 权重目录，下载方式见 models/README.md
+├── models/                # 权重目录，下载方式见 models/README.md（exe 已内置，无需此目录）
+├── dist/                  # 构建产物（不入库）
+│   ├── 视频识别.exe       # 自包含单文件，双击实时识别画框（约 102MB）
+│   └── 摄像头拍照.exe     # 自包含单文件，双击拍照（约 65MB）
 ├── 打包说明.html          # 打包与验证的一页说明（可浏览器打开）
 ├── docs/
 │   └── 设计说明.md        # 架构、技术选型、验证与已知事项
@@ -95,7 +112,9 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 ## 已知事项
 
 - exe 为构建产物，未纳入版本控制，需要时按上文命令生成。
-- 打包时的 `multiprocessing` 警告是 PyInstaller 已知误报，不影响运行。
+- `视频识别.exe` 已验证自包含：在无 `models/` 目录的隔离目录运行仍能加载权重并推理。
+- 打包时的 `multiprocessing`、`collections.abc` 等 `missing module` 提示是 PyInstaller 静态分析盲区，属于已知误报，不影响运行。
+- `libpng warning: iCCP/tRNS` 来自 OpenCV 内置图标，无害，可忽略。
 - 若预览画面全黑，优先检查摄像头是否被其他程序占用。
 
 详见 [设计说明](docs/设计说明.md) 与 [打包说明](打包说明.html)。
@@ -107,4 +126,5 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 - [x] ONNX 目标检测推理（预处理 / NMS / 坐标还原）
 - [x] 真实权重端到端验证（YOLOv8n 识别 bus 与 person，检测框已可视化确认）
 - [x] 识别结果绘制
+- [x] 自包含 exe（内置权重 + onnxruntime，双击实时识别画框）
 - [ ] 识别结果持久化与导出

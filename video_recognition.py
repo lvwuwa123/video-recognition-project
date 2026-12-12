@@ -6,6 +6,7 @@
 
 import argparse
 import os
+import sys
 from dataclasses import dataclass
 
 import cv2
@@ -17,7 +18,16 @@ except ImportError:  # 允许无运行时环境下导入模块（推理时才需
     ort = None
 
 
-DEFAULT_MODEL = os.path.join(os.path.dirname(__file__), "models", "yolov8n.onnx")
+def resource_path(relative_path: str) -> str:
+    """定位资源：打包后从临时解压目录(_MEIPASS)读取，源码运行时从脚本目录读取。"""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        base = sys._MEIPASS
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base, relative_path)
+
+
+DEFAULT_MODEL = resource_path(os.path.join("models", "yolov8n.onnx"))
 IMG_SIZE = 640
 CONF_THRES = 0.25
 IOU_THRES = 0.45
