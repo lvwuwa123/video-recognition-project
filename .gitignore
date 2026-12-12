@@ -14,3 +14,6 @@ venv/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 工作区数据（非项目内容）
+.workbuddy/
