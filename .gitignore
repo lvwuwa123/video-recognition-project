@@ -17,3 +17,6 @@ Thumbs.db
 
 # 工作区数据（非项目内容）
 .workbuddy/
+
+# ONNX 模型权重（体积大，需自备）
+*.onnx

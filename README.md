@@ -1,8 +1,8 @@
 # video-recognition-project
 
-摄像头采集与拍照工具 + 视频识别管线骨架。
+摄像头采集与拍照工具 + ONNX 目标检测管线。
 
-当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是视频识别管线骨架（视频流读取、逐帧处理、识别接入点）。**识别逻辑尚未实现**，骨架中的 `recognize_frame()` 为占位桩，等待接入模型。
+当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是完整的 ONNX 目标检测管线（视频流读取、预处理、推理、NMS 后处理、结果绘制）。**推理代码已实现，需自行提供 ONNX 权重文件**（默认 `models/yolov8n.onnx`）；权重缺失时优雅降级为无识别管线。
 
 ## 功能
 
@@ -12,11 +12,12 @@
 - 照片统一保存到桌面 `CameraPhotos` 文件夹
 - 提供 PyInstaller 打包配置，可生成单文件 exe，双击即用
 
-**识别骨架（`video_recognition.py`，识别逻辑待实现）**
+**ONNX 目标检测（`video_recognition.py`，代码已实现，需权重）**
 - 视频源读取：支持摄像头索引或视频文件
-- 逐帧处理管线：读取 → 识别 → 绘制 → 显示
-- 识别接入点：`recognize_frame()` 为占位桩，含四步 TODO
-- 结果结构 `Detection` 与绘制函数已就绪，接入模型后可直接使用
+- 完整推理链：letterbox 预处理 → BGR/RGB 转换与归一化 → ONNX 推理 → 置信度过滤 + NMS → 坐标还原
+- 支持 YOLOv8 输出格式 `[1,84,8400]` 与 `[1,8400,84]`，内置 COCO 80 类标签
+- 权重缺失时优雅降级：提示后继续运行无识别管线，不崩溃
+- 可调参数：`--model` / `--conf` / `--iou`
 
 ## 快速开始
 
@@ -36,17 +37,21 @@ python -m pip install opencv-python -i https://mirrors.aliyun.com/pypi/simple/ -
 python camera_capture.py
 ```
 
-### 方式三：运行识别骨架（识别逻辑待实现）
+### 方式三：运行 ONNX 目标检测
+
+先准备 YOLOv8 导出的 ONNX 权重，放到 `models/yolov8n.onnx`（或用 `--model` 指定路径）。
 
 ```bash
-# 用默认摄像头
+pip install onnxruntime -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com
+
+# 用默认摄像头 + 默认权重
 python video_recognition.py
 
-# 用视频文件
-python video_recognition.py --source path/to/video.mp4
+# 用视频文件 + 自定义权重和阈值
+python video_recognition.py --source path/to/video.mp4 --model path/to/model.onnx --conf 0.3 --iou 0.5
 ```
 
-管线会完整跑通（读帧、绘制、显示），但识别结果为空——`recognize_frame()` 目前是占位桩。按 ESC 退出。
+按 ESC 退出。若未找到权重文件，程序会提示并运行无识别管线（视频照常显示，只是没有检测框）。
 
 ### 方式四：自行打包 exe
 
@@ -69,7 +74,8 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 ```
 .
 ├── camera_capture.py      # 摄像头预览 + 拍照主程序（已完成）
-├── video_recognition.py   # 视频识别骨架，识别逻辑待实现
+├── video_recognition.py   # ONNX 目标检测（代码完成，需权重）
+├── models/                # 放置 ONNX 权重（如 yolov8n.onnx，需自备）
 ├── 打包说明.html          # 打包与验证的一页说明（可浏览器打开）
 ├── docs/
 │   └── 设计说明.md        # 架构、技术选型、验证与已知事项
@@ -80,8 +86,9 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 ## 技术栈
 
 - Python 3.13
-- OpenCV 5.1.0（图像采集与窗口预览）
-- numpy 2.5.5（OpenCV 依赖）
+- OpenCV 5.1.0（图像采集、letterbox、绘制）
+- numpy 2.5.5（数值计算）
+- onnxruntime 1.32.0（ONNX 模型推理）
 - PyInstaller 6.22.3（单文件 exe 打包）
 
 ## 已知事项
@@ -95,7 +102,8 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 ## 路线图
 
 - [x] 摄像头采集与拍照
-- [x] 视频流读取与逐帧处理骨架
-- [x] 识别结果结构与绘制函数
-- [ ] **目标检测 / 识别模型接入**（`recognize_frame()` 待实现）
+- [x] 视频流读取与逐帧处理管线
+- [x] ONNX 目标检测推理（预处理 / NMS / 坐标还原，已用合成模型端到端验证）
+- [x] 识别结果绘制
+- [ ] **提供 YOLOv8 ONNX 权重文件**（`models/yolov8n.onnx`，需自备）
 - [ ] 识别结果持久化与导出
