@@ -1,15 +1,22 @@
 # video-recognition-project
 
-摄像头采集与拍照工具，可作为后续视频识别项目的采集端起点。
+摄像头采集与拍照工具 + 视频识别管线骨架。
 
-当前仓库"原样搬运"了一个已验证可运行的摄像头采集程序：实时预览、按空格拍照、按 ESC 退出。识别逻辑尚未实现，本仓库提供的是稳定可靠的**图像/视频帧采集底座**。
+当前仓库包含两部分：一是已验证可运行的摄像头采集程序（实时预览、空格拍照、ESC 退出）；二是视频识别管线骨架（视频流读取、逐帧处理、识别接入点）。**识别逻辑尚未实现**，骨架中的 `recognize_frame()` 为占位桩，等待接入模型。
 
 ## 功能
 
+**采集程序（`camera_capture.py`，已完成）**
 - 调用本机默认摄像头，实时预览画面
 - 按空格键抓拍当前帧，自动以时间戳命名
 - 照片统一保存到桌面 `CameraPhotos` 文件夹
 - 提供 PyInstaller 打包配置，可生成单文件 exe，双击即用
+
+**识别骨架（`video_recognition.py`，识别逻辑待实现）**
+- 视频源读取：支持摄像头索引或视频文件
+- 逐帧处理管线：读取 → 识别 → 绘制 → 显示
+- 识别接入点：`recognize_frame()` 为占位桩，含四步 TODO
+- 结果结构 `Detection` 与绘制函数已就绪，接入模型后可直接使用
 
 ## 快速开始
 
@@ -29,7 +36,19 @@ python -m pip install opencv-python -i https://mirrors.aliyun.com/pypi/simple/ -
 python camera_capture.py
 ```
 
-### 方式三：自行打包 exe
+### 方式三：运行识别骨架（识别逻辑待实现）
+
+```bash
+# 用默认摄像头
+python video_recognition.py
+
+# 用视频文件
+python video_recognition.py --source path/to/video.mp4
+```
+
+管线会完整跑通（读帧、绘制、显示），但识别结果为空——`recognize_frame()` 目前是占位桩。按 ESC 退出。
+
+### 方式四：自行打包 exe
 
 ```bash
 python -m pip install pyinstaller -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com
@@ -49,7 +68,8 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 
 ```
 .
-├── camera_capture.py      # 摄像头预览 + 拍照主程序
+├── camera_capture.py      # 摄像头预览 + 拍照主程序（已完成）
+├── video_recognition.py   # 视频识别骨架，识别逻辑待实现
 ├── 打包说明.html          # 打包与验证的一页说明（可浏览器打开）
 ├── docs/
 │   └── 设计说明.md        # 架构、技术选型、验证与已知事项
@@ -74,8 +94,8 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 
 ## 路线图
 
-本项目定位为采集底座，后续可在其基础上扩展：
-
-- [ ] 视频流读取与逐帧处理
-- [ ] 目标检测 / 识别模型接入
-- [ ] 识别结果可视化与导出
+- [x] 摄像头采集与拍照
+- [x] 视频流读取与逐帧处理骨架
+- [x] 识别结果结构与绘制函数
+- [ ] **目标检测 / 识别模型接入**（`recognize_frame()` 待实现）
+- [ ] 识别结果持久化与导出
