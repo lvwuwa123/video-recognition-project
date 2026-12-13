@@ -5,6 +5,7 @@
 """
 
 import argparse
+import ctypes
 import os
 import sys
 from dataclasses import dataclass
@@ -25,6 +26,35 @@ def resource_path(relative_path: str) -> str:
     else:
         base = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, relative_path)
+
+
+# 控制台关闭标志：Windows 的 CTRL_CLOSE_EVENT 回调只置位，清理交给主循环完成。
+_console_closing = False
+# 必须在模块级持有回调引用，否则 ctypes 回调对象被 GC 后调用会崩溃。
+_ctrl_handler_ref = None
+
+
+def _handle_ctrl_event(ctrl_type: int) -> int:
+    """控制台事件回调。点黑框 × 触发 CTRL_CLOSE_EVENT(2)，置位并返回 1 请求宽限。"""
+    global _console_closing
+    if ctrl_type == 2:  # CTRL_CLOSE_EVENT
+        _console_closing = True
+        return 1  # 拦截立即终止，给主循环时间清理
+    return 0  # 其余事件（Ctrl+C 等）交还系统默认处理
+
+
+def install_console_close_handler() -> None:
+    """注册控制台关闭处理器，使点黑框 × 走优雅退出而非被强杀。"""
+    global _ctrl_handler_ref
+    if os.name != "nt":
+        return
+    try:
+        # BOOL HandlerRoutine(DWORD dwCtrlType); 用 c_int 对应 Windows BOOL
+        routine_type = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)
+        _ctrl_handler_ref = routine_type(_handle_ctrl_event)
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(_ctrl_handler_ref, True)
+    except Exception as exc:  # 非控制台环境（如 IDE）注册失败不影响主流程
+        print(f"控制台关闭处理器注册失败（按 ESC 仍可退出）: {exc}")
 
 
 DEFAULT_MODEL = resource_path(os.path.join("models", "yolov8n.onnx"))
@@ -247,6 +277,7 @@ def main():
         help=f"NMS IoU 阈值，默认 {IOU_THRES}",
     )
     args = parser.parse_args()
+    install_console_close_handler()
 
     detector = None
     if os.path.exists(args.model):
@@ -266,12 +297,18 @@ def main():
         print(f"无法打开视频源: {args.source}")
         return
 
-    print("按 ESC 退出。")
+    print("按 ESC 退出；也可直接关闭预览窗口或本控制台窗口。")
 
     frame_count = 0
     detection_count = 0
+    window_name = "Video Recognition (ONNX YOLO)"
+    window_created = False
 
     while True:
+        # 点黑框 × 触发的关闭信号（在下一帧检查点统一处理）
+        if _console_closing:
+            break
+
         ret, frame = cap.read()
         if not ret:
             print("视频流结束或读取失败。")
@@ -279,7 +316,8 @@ def main():
 
         detections = recognize_frame(frame, detector)
         display = draw_detections(frame.copy(), detections)
-        cv2.imshow("Video Recognition (ONNX YOLO)", display)
+        cv2.imshow(window_name, display)
+        window_created = True
 
         frame_count += 1
         detection_count += len(detections)
@@ -287,8 +325,13 @@ def main():
         if cv2.waitKey(1) & 0xFF == 27:  # ESC
             break
 
+        # 点预览窗口 × 后窗口被销毁，可见性 < 1；此时不要再 imshow，否则窗口重建闪烁
+        if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
+            break
+
     cap.release()
-    cv2.destroyAllWindows()
+    if window_created:
+        cv2.destroyAllWindows()
     print(
         f"已退出。处理 {frame_count} 帧，识别结果 {detection_count} 条"
         f"（{'模型已加载' if detector else '权重未提供，识别未启用'}）。"

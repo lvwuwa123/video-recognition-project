@@ -115,6 +115,7 @@ python -m PyInstaller --onefile --name "摄像头拍照" --clean camera_capture.
 - `视频识别.exe` 已验证自包含：在无 `models/` 目录的隔离目录运行仍能加载权重并推理。
 - 打包时的 `multiprocessing`、`collections.abc` 等 `missing module` 提示是 PyInstaller 静态分析盲区，属于已知误报，不影响运行。
 - `libpng warning: iCCP/tRNS` 来自 OpenCV 内置图标，无害，可忽略。
+- **关闭方式**：按 ESC、点预览窗口 ×、点控制台黑框 × 三者均可优雅退出，窗口不会闪烁。原理：注册了 `CTRL_CLOSE_EVENT` 处理器置位关闭标志，主循环在下一检查点 break，正常释放摄像头并销毁窗口；预览窗口 × 则通过 `getWindowProperty(...WND_PROP_VISIBLE)` 检测。切勿用任务管理器强杀，那会跳过清理。
 - 若预览画面全黑，优先检查摄像头是否被其他程序占用。
 
 详见 [设计说明](docs/设计说明.md) 与 [打包说明](打包说明.html)。
