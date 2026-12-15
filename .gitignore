@@ -2,13 +2,13 @@
 __pycache__/
 *.py[cod]
 
-# PyInstaller 构建产物（可由源码重新生成，默认不入库）
+# PyInstaller 构建产物（可由源码重新生成，不入库）
 build/
 dist/
 *.spec
 
-# 例外：dist/手势切水果.exe 已按用户要求强制入库（提交 d3a9f0d），
-# 属于"发布成品"而非临时产物。其余 dist/ 下的 exe 仍不入库。
+# exe 成品改为通过 GitHub Release 附件分发：单文件约 75MB，
+# 每次更新都入库会让仓库体积与克隆耗时持续膨胀。
 
 # 虚拟环境
 .venv/
@@ -23,3 +23,6 @@ Thumbs.db
 
 # ONNX 模型权重（体积大，需自备）
 *.onnx
+
+# 游戏运行时产生的最高分记录（每台机器各自不同）
+fruit_best.txt
