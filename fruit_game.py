@@ -29,7 +29,7 @@ import video_recognition as vr
 WIDTH, HEIGHT = 1280, 720
 LIVES = 3
 GRAVITY = 1400.0  # 像素/秒²
-TRAIL_LIFE = 0.25  # 秒：刀光保留时长
+TRAIL_LIFE = 0.12  # 秒：刀光保留时长
 POPUP_LIFE = 0.8  # 秒：得分飘字保留时长
 STROKE_GAP = 0.12  # 秒：刀尖消失超过此时长，当前这一刀结束
 COMBO_MIN = 3  # 一刀切中几个起算连击
