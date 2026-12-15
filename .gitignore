@@ -2,10 +2,13 @@
 __pycache__/
 *.py[cod]
 
-# PyInstaller 构建产物（可由源码重新生成，不入库）
+# PyInstaller 构建产物（可由源码重新生成，默认不入库）
 build/
 dist/
 *.spec
+
+# 例外：dist/手势切水果.exe 已按用户要求强制入库（提交 d3a9f0d），
+# 属于"发布成品"而非临时产物。其余 dist/ 下的 exe 仍不入库。
 
 # 虚拟环境
 .venv/
